@@ -1,6 +1,6 @@
 {
   "name": "lxmusic-nas-downloader",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "private": true,
   "description": "Local-first music source and FNOS upload desktop utility",
   "author": "LX Music NAS Downloader",
@@ -9,6 +9,8 @@
     "dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron .\"",
     "build": "vite build",
     "test": "node --test",
+    "prepack": "node scripts/build-updater.cjs",
+    "predist": "node scripts/build-updater.cjs",
     "pack": "npm run build && electron-builder --win portable --config.electronDist=node_modules/electron/dist",
     "dist": "npm run build && electron-builder --win nsis portable --config.electronDist=node_modules/electron/dist"
   },
@@ -40,6 +42,10 @@
     ],
     "extraResources": [
       {
+        "from": "dist-native/apply.exe",
+        "to": "updater/apply.exe"
+      },
+      {
         "from": "lx-music-source-v8.js",
         "to": "seed/lx-music-source-v8.js"
       },
@@ -55,7 +61,7 @@
       ]
     },
     "nsis": {
-      "artifactName": "洛雪音乐下载器-${version}-安装版.exe",
+      "artifactName": "Luoxue-Music-${version}-Setup.exe",
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
@@ -63,7 +69,7 @@
       "createStartMenuShortcut": true
     },
     "portable": {
-      "artifactName": "洛雪音乐下载器-${version}-便携版.exe"
+      "artifactName": "Luoxue-Music-${version}-Portable.exe"
     }
   }
 }

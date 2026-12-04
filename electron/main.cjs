@@ -1,5 +1,6 @@
 const { app, BrowserWindow, dialog, ipcMain, net, safeStorage, shell } = require('electron')
-const { projectUrl, checkLatestRelease } = require('./release-service.cjs')
+const { projectUrl } = require('./release-service.cjs')
+const { createUpdater } = require('./app-update.cjs')
 const crypto = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -240,6 +241,23 @@ function startDownloadJob(webContents, tracks, { uploadToNas = false } = {}) {
 }
 
 function registerSourceHandlers() {
+  const portable = process.env.PORTABLE_EXECUTABLE_FILE
+  const installed = fs.existsSync(path.join(path.dirname(process.execPath), 'Uninstall 洛雪音乐下载器.exe'))
+  const mode = app.isPackaged && process.platform === 'win32' ? (portable ? 'Portable' : installed ? 'Setup' : null) : null
+  const updater = createUpdater({
+    version: app.getVersion(),
+    request: net.fetch.bind(net),
+    mode,
+    target: portable || process.execPath,
+    cache: path.join(app.getPath('temp'), 'lxmusic-app-updates'),
+    helper: path.join(process.resourcesPath, 'updater', 'apply.exe'),
+    busy: () => downloadJobs.size > 0 || activeRelays.size > 0,
+    changed: state => {
+      for (const win of BrowserWindow.getAllWindows()) win.webContents.send('app:update-state', state)
+    },
+    quit: () => app.quit()
+  })
+  app.once('will-quit', () => updater.discardOnExit())
   ipcMain.on('window:theme', (event, theme) => {
     if (process.platform !== 'win32' || (theme !== 'light' && theme !== 'dark')) return
     const window = BrowserWindow.fromWebContents(event.sender)
@@ -250,7 +268,10 @@ function registerSourceHandlers() {
   ipcMain.handle('app:version', () => app.getVersion())
   ipcMain.handle('app:open-github', () => shell.openExternal(projectUrl))
   ipcMain.handle('app:open-releases', () => shell.openExternal(projectUrl + '/releases/latest'))
-  ipcMain.handle('app:check-update', () => checkLatestRelease(app.getVersion(), net.fetch.bind(net)))
+  ipcMain.handle('app:check-update', () => updater.check())
+  ipcMain.handle('app:update-state', () => updater.snapshot())
+  ipcMain.handle('app:download-update', () => updater.download())
+  ipcMain.handle('app:install-update', () => updater.install())
   ipcMain.handle('downloads:location-load', () => readDownloadDir())
   ipcMain.handle('downloads:location-choose', async () => {
     const result = await dialog.showOpenDialog({
@@ -270,6 +291,7 @@ function registerSourceHandlers() {
   })
   ipcMain.handle('search:tracks', (_event, params) => searchTracks(params || {}))
   ipcMain.handle('downloads:start', (event, { tracks, uploadToNas = false } = {}) => {
+    if (updater.snapshot().status === 'installing') throw new Error('正在重启更新。')
     if (!Array.isArray(tracks) || tracks.length === 0) throw new Error('下载队列为空。')
     if (tracks.length > 200) throw new Error('单次最多下载 200 首歌曲。')
     if (tracks.some((track) => !track.filePath && !track.sourceScriptId)) throw new Error('队列中有曲目未选择本地音乐源。')

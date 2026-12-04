@@ -6,6 +6,14 @@ contextBridge.exposeInMainWorld('desktop', {
   openGithub: () => ipcRenderer.invoke('app:open-github'),
   openReleases: () => ipcRenderer.invoke('app:open-releases'),
   checkUpdate: () => ipcRenderer.invoke('app:check-update'),
+  getUpdateState: () => ipcRenderer.invoke('app:update-state'),
+  downloadUpdate: () => ipcRenderer.invoke('app:download-update'),
+  installUpdate: () => ipcRenderer.invoke('app:install-update'),
+  onUpdateState: callback => {
+    const handler = (_event, state) => callback(state)
+    ipcRenderer.on('app:update-state', handler)
+    return () => ipcRenderer.removeListener('app:update-state', handler)
+  },
   searchTracks: (params) => ipcRenderer.invoke('search:tracks', params),
   loadDownloadLocation: () => ipcRenderer.invoke('downloads:location-load'),
   chooseDownloadLocation: () => ipcRenderer.invoke('downloads:location-choose'),

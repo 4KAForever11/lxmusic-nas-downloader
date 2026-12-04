@@ -45,7 +45,7 @@ FNOS-API 服务的 REST 端口是 `9932`。FNOS-API 安装配置中的 NAS 地�
 
 ### 使用便携版
 
-从 Releases 下载 `洛雪音乐下载器-*-便携版.exe`，双击运行即可。便携版当前未配置代码签名，Windows SmartScreen 可能显示提示。
+从 [GitHub Releases](https://github.com/4KAForever11/lxmusic-nas-downloader/releases/latest) 下载文件名以 `-Portable.exe` 结尾的便携版，双击即可运行。需要安装到 Windows 的用户请选择 `-Setup.exe`。发行包当前未配置代码签名。
 
 ### 从源码运行
 
@@ -62,7 +62,7 @@ npm run dev
 npm run pack
 ```
 
-产物会输出到 `release/`。生成安装包和便携版可以使用：
+Windows 打包会先调用系统的 .NET Framework 4.x C# 编译器生成更新助手。产物输出到 `release/`。生成安装包和便携版可以使用：
 
 ```powershell
 npm run dist
@@ -70,7 +70,15 @@ npm run dist
 
 ## 关于与版本更新
 
-打开侧栏「关于」可查看当前版本、访问项目主页或检查 GitHub 最新正式发行版。点击「发行版」可下载 Windows 安装版或便携版。浅色和深色模式可在左下角版本号右侧切换。
+从 **v0.7.2** 开始，Windows 安装版和便携版都可以在软件内更新。
+
+1. 打开 **关于 → 检查更新**。发现新的 GitHub 正式发行版后，点击 **下载更新**。
+2. 下载完成后，软件会核对文件大小和 SHA-256。校验通过后会显示 **重启并更新**。请先完成队列中的任务，重启会清空本次队列。
+3. 点击 **重启并更新**。安装版更新到原安装目录，便携版替换原位置的 EXE（保留文件名）。软件随后重新打开，可在「关于」中核对版本号。便携版所在目录需要可写。
+
+**从 v0.7.1 或更早版本升级**时，先到[发行页](https://github.com/4KAForever11/lxmusic-nas-downloader/releases/latest)下载一次对应的安装版或便携版。后续有新版本时即可使用软件内更新。下载或校验失败时可以重新检查、下载。
+
+发布新版时，请使用 `v主版本.次版本.修订号` 标签，把打包生成的 `Luoxue-Music-版本-Setup.exe` 和 `Luoxue-Music-版本-Portable.exe` 原名上传到同一个 GitHub 正式发行版，供客户端匹配。
 
 ## 音乐源说明
 
