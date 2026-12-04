@@ -253,7 +253,11 @@ tr:hover .row-delete, .row-delete:focus-visible { visibility: visible; }
 .page-content { max-width: 1320px; padding-block: 32px; }
 .page-heading { margin-bottom: 24px; }
 .page-heading h1 { letter-spacing: -.04em; }
-.topbar { height: 48px; }
+.topbar {
+  height: 48px; position: sticky; top: 0; z-index: 2;
+  padding-right: max(144px, calc(100vw - env(titlebar-area-width, 100vw)));
+  background: var(--canvas); app-region: drag; user-select: none;
+}
 .panel, .summary-strip, .search-results-panel { border-radius: 14px; }
 .music-search { width: 100%; max-width: none; height: 50px; margin-bottom: 14px; background: var(--surface); }
 .music-search:focus-within { border-color: var(--accent); }
@@ -277,8 +281,11 @@ tr:hover .row-delete, .row-delete:focus-visible { visibility: visible; }
 .summary-strip strong { font-size: 24px; }
 .strip-source strong { font-size: 15px; }
 .source-row { border-radius: 6px; padding-inline: 12px; }
-.appearance { display: flex; gap: 8px; }
-.appearance [aria-pressed="true"] { background: var(--success-bg); color: var(--accent); border-color: var(--accent); }
+.sidebar-footer-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.theme-switch { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 9px; background: var(--canvas); }
+.theme-switch button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 6px; color: var(--muted); background: transparent; }
+.theme-switch button:hover { background: var(--hover); }
+.theme-switch button[aria-pressed="true"] { color: var(--accent); background: var(--success-bg); }
 .about-page { max-width: 1040px; }
 .about-card { overflow: hidden; }
 .about-identity { display: flex; gap: 20px; align-items: center; padding: 34px; background: var(--inset); }

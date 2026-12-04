@@ -1,6 +1,6 @@
 {
   "name": "lxmusic-nas-downloader",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "description": "Local-first music source and FNOS upload desktop utility",
   "author": "LX Music NAS Downloader",
@@ -49,7 +49,10 @@
       }
     ],
     "win": {
-      "target": ["nsis", "portable"]
+      "target": [
+        "nsis",
+        "portable"
+      ]
     },
     "nsis": {
       "artifactName": "洛雪音乐下载器-${version}-安装版.exe",

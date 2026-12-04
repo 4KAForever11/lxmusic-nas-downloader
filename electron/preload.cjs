@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('desktop', {
+  setWindowTheme: (theme) => ipcRenderer.send('window:theme', theme),
   getVersion: () => ipcRenderer.invoke('app:version'),
   openGithub: () => ipcRenderer.invoke('app:open-github'),
   openReleases: () => ipcRenderer.invoke('app:open-releases'),

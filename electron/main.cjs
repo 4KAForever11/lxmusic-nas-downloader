@@ -10,6 +10,10 @@ const { normalizeFnosSettings, queueUriToFnos, testFnosConnection } = require('.
 const { createLanFileRelay } = require('./lan-relay.cjs')
 
 const isDev = !app.isPackaged
+const windowThemes = {
+  dark: { color: '#111519', symbolColor: '#edf3f1' },
+  light: { color: '#f4f6f7', symbolColor: '#182924' }
+}
 const sourceDir = () => path.join(app.getPath('userData'), 'sources')
 const manifestPath = () => path.join(sourceDir(), 'sources.json')
 const defaultDownloadDir = () => path.join(app.getPath('downloads'), '洛雪音乐下载器')
@@ -236,6 +240,13 @@ function startDownloadJob(webContents, tracks, { uploadToNas = false } = {}) {
 }
 
 function registerSourceHandlers() {
+  ipcMain.on('window:theme', (event, theme) => {
+    if (process.platform !== 'win32' || (theme !== 'light' && theme !== 'dark')) return
+    const window = BrowserWindow.fromWebContents(event.sender)
+    if (!window || window.isDestroyed()) return
+    window.setBackgroundColor(windowThemes[theme].color)
+    window.setTitleBarOverlay({ ...windowThemes[theme], height: 48 })
+  })
   ipcMain.handle('app:version', () => app.getVersion())
   ipcMain.handle('app:open-github', () => shell.openExternal(projectUrl))
   ipcMain.handle('app:open-releases', () => shell.openExternal(projectUrl + '/releases/latest'))
@@ -308,7 +319,12 @@ function createWindow() {
     height: 820,
     minWidth: 980,
     minHeight: 680,
-    backgroundColor: '#f4f6f4',
+    backgroundColor: windowThemes.dark.color,
+    ...(process.platform === 'win32' && {
+      titleBarStyle: 'hidden',
+      titleBarOverlay: { ...windowThemes.dark, height: 48 },
+      autoHideMenuBar: true
+    }),
     title: '洛雪音乐下载器',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -317,6 +333,7 @@ function createWindow() {
       sandbox: true
     }
   })
+  if (process.platform === 'win32') window.removeMenu()
   if (isDev) window.loadURL('http://127.0.0.1:5173')
   else window.loadFile(path.join(__dirname, '../dist/index.html'))
 }

@@ -28,7 +28,7 @@ function App() {
   const [settingsLoaded, setSettingsLoaded] = useState(false)
   const [settingsBusy, setSettingsBusy] = useState(false)
   const [connectionState, setConnectionState] = useState({ kind: 'idle', message: '尚未检测' })
-  const [theme, setTheme] = useState(() => window.localStorage.getItem('lxmusic-theme') || 'dark')
+  const [theme, setTheme] = useState(() => window.localStorage.getItem('lxmusic-theme') === 'light' ? 'light' : 'dark')
 
   async function refreshSources() {
     const rows = await window.desktop.listSources()
@@ -51,6 +51,7 @@ function App() {
   }, [])
   useEffect(() => {
     document.documentElement.dataset.theme = theme
+    window.desktop.setWindowTheme(theme)
     window.localStorage.setItem('lxmusic-theme', theme)
   }, [theme])
   useEffect(() => {
@@ -239,7 +240,13 @@ function App() {
       <div className="sidebar-bottom">
         <div className="storage-row"><HardDrive size={16} /><span>本机下载位置</span></div>
         <div className="storage-path" title={downloadLocation}>{downloadLocation || '正在读取…'}</div>
-        <div className="version-text">版本 {appVersion || '…'}</div>
+        <div className="sidebar-footer-row">
+          <span className="version-text">版本 {appVersion || '…'}</span>
+          <div className="theme-switch" role="group" aria-label="界面主题">
+            <button type="button" aria-label="浅色模式" title="浅色模式" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}><Sun size={15} /></button>
+            <button type="button" aria-label="深色模式" title="深色模式" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}><Moon size={15} /></button>
+          </div>
+        </div>
       </div>
     </aside>
 
@@ -323,12 +330,6 @@ function App() {
           <div className="settings-actions"><button className="button button-secondary" disabled={settingsBusy || !settingsLoaded} onClick={saveNasSettings}><Check size={15} />保存设置</button><button className="button button-primary" disabled={settingsBusy || !settingsLoaded} onClick={testNasConnection}><CloudUpload size={15} />检查连接</button></div>
         </section></div>
         <div className="settings-section"><div className="settings-label"><h2>本机下载位置</h2><p>“仅下载”和 NAS 提交前的本地文件都会使用此目录。</p></div><section className="panel settings-panel"><div className="path-row"><FolderOpen size={17} /><div><strong title={downloadLocation}>{downloadLocation || '正在读取…'}</strong><span>本机下载文件夹</span></div><button className="button button-secondary" onClick={chooseDownloadLocation}><FolderOpen size={15} />选择目录</button></div></section></div>
-        <div className="settings-section"><div className="settings-label"><h2>外观</h2></div>
-          <div className="panel settings-panel"><div className="appearance" role="group" aria-label="界面主题">
-            <button className="button button-secondary" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}><Sun size={16} />浅色</button>
-            <button className="button button-secondary" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}><Moon size={16} />深色</button>
-          </div></div>
-        </div>
       </section>}
     </main>
 
