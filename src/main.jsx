@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Archive, ArrowDownToLine, Check, ChevronDown, CircleHelp, CloudUpload, FileAudio2, FileCode2, FolderOpen, Github, HardDrive, ListMusic, LoaderCircle, Moon, Music2, Plus, RefreshCw, Search, Settings2, ShieldAlert, Sun, Trash2, Upload, X } from 'lucide-react'
+import { Archive, ArrowDownToLine, Check, ChevronDown, CircleHelp, CloudUpload, FileAudio2, FileCode2, FolderOpen, Info, HardDrive, ListMusic, LoaderCircle, Moon, Music2, Plus, RefreshCw, Search, Settings2, ShieldAlert, Sun, Trash2, Upload, X } from 'lucide-react'
+import About from './About.jsx'
 import './style.css'
 
 function App() {
@@ -186,14 +187,6 @@ function App() {
     }
   }
 
-  async function openGithub() {
-    try {
-      await window.desktop.openGithub()
-    } catch {
-      setNotice('无法打开 GitHub 项目主页')
-    }
-  }
-
   async function saveNasSettings() {
     setSettingsBusy(true)
     try {
@@ -230,13 +223,14 @@ function App() {
     { id: 'search', label: '搜索音乐', Icon: Search },
     { id: 'queue', label: '下载队列', Icon: ListMusic },
     { id: 'sources', label: '音乐源', Icon: FileCode2 },
-    { id: 'settings', label: '连接设置', Icon: Settings2 }
+    { id: 'settings', label: '连接设置', Icon: Settings2 },
+    { id: 'about', label: '关于', Icon: Info }
   ]
 
   return <div className="app-shell">
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark"><Music2 size={19} /></span><span>洛雪音乐下载器</span></div>
-      <div className="workspace-label">本地工作区</div>
+
       <nav aria-label="主导航">
         {nav.map(({ id, label, Icon }) => <button key={id} className={`nav-item ${page === id ? 'active' : ''}`} onClick={() => setPage(id)}>
           <Icon size={17} strokeWidth={1.8} /><span>{label}</span>{id === 'queue' && pending > 0 && <span className="nav-count">{pending}</span>}
@@ -245,15 +239,15 @@ function App() {
       <div className="sidebar-bottom">
         <div className="storage-row"><HardDrive size={16} /><span>本机下载位置</span></div>
         <div className="storage-path" title={downloadLocation}>{downloadLocation || '正在读取…'}</div>
-        <button className="github-link" onClick={openGithub} title="打开 GitHub 项目主页"><Github size={15} /><span>GitHub 项目主页</span></button>
-        <div className="sidebar-footer-row"><div className="version-text">版本 {appVersion || '0.6.6'}</div><div className="theme-switch" role="group" aria-label="主题模式"><button className={theme === 'light' ? 'theme-button active' : 'theme-button'} onClick={() => setTheme('light')} title="浅色模式" aria-label="浅色模式"><Sun size={13} /></button><button className={theme === 'dark' ? 'theme-button active' : 'theme-button'} onClick={() => setTheme('dark')} title="深色模式" aria-label="深色模式"><Moon size={13} /></button></div></div>
+        <div className="version-text">版本 {appVersion || '…'}</div>
       </div>
     </aside>
 
     <main className="main-area">
-      <header className="topbar"><div className="crumb">音乐下载 <span>/</span> {nav.find((item) => item.id === page)?.label}</div><div className="prototype-badge"><span /> NAS 下载任务已接入</div></header>
+      <header className="topbar"><div className="crumb">音乐下载 <span>/</span> {nav.find((item) => item.id === page)?.label}</div></header>
 
       {page === 'search' && <section className="page-content search-page">
+        <div className="page-heading"><h1>搜索音乐</h1></div>
         <form className="music-search" onSubmit={(event) => { event.preventDefault(); runSearch() }}>
           <Search size={19} />
           <input autoComplete="off" aria-label="搜索歌名、歌手或专辑" placeholder="搜索歌曲、歌手或专辑" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -264,11 +258,11 @@ function App() {
           {[{ id: 'kw', label: '酷我音乐' }, { id: 'kg', label: '酷狗音乐' }, { id: 'tx', label: '企鹅音乐' }, { id: 'wy', label: '网易音乐' }, { id: 'all', label: '聚合搜索' }].map((tab) => <button key={tab.id} type="button" role="tab" aria-selected={provider === tab.id} className={provider === tab.id ? 'selected' : ''} disabled={searching} onClick={() => { setProvider(tab.id); if (query.trim()) runSearch(query, tab.id) }}>{tab.label}</button>)}
         </div>
         <div className="search-results-panel">
-          <div className="results-heading"><div><h1>{results.length ? `“${query.trim()}”的搜索结果` : '搜索音乐'}</h1><p>{results.length ? `共找到 ${searchTotal.toLocaleString()} 首歌曲` : '输入歌名、歌手或专辑名，直接选择歌曲加入队列'}</p></div>{results.length > 0 && <span className="result-count">本页 {results.length} 首</span>}</div>
+          <div className="results-heading"><div><h1>搜索结果</h1><p>{results.length ? `共找到 ${searchTotal.toLocaleString()} 首歌曲` : '选择平台后输入歌名、歌手或专辑'}</p></div>{results.length > 0 && <span className="result-count">本页 {results.length} 首</span>}</div>
           {searchWarnings.length > 0 && <div className="search-warning">{searchWarnings.join('；')}。已显示可用平台的结果。</div>}
           {searching && <div className="search-state"><LoaderCircle className="spin" size={20} /><span>正在搜索音乐平台…</span></div>}
           {!searching && searchError && <div className="search-state search-error">{searchError}<button className="text-button" onClick={() => runSearch()}>重试</button></div>}
-          {!searching && !searchError && !results.length && <div className="search-empty"><div className="search-empty-icon"><Music2 size={24} /></div><strong>搜你所想</strong><span>从酷我、酷狗或聚合搜索开始</span></div>}
+          {!searching && !searchError && !results.length && <div className="search-empty"><div className="record-art" aria-hidden="true" /><strong>寻找一首歌</strong><span>搜索到的曲目会显示在这里</span></div>}
           {results.length > 0 && <div className="table-wrap search-table-wrap"><table className="search-table"><thead><tr><th>歌曲</th><th>专辑</th><th>时长</th><th>平台</th><th>音质</th><th aria-label="加入队列"></th></tr></thead><tbody>{results.map((track) => <tr key={track.id}>
             <td><div className="search-track"><span className="track-art"><FileAudio2 size={16} /></span><span><strong>{track.name}</strong><small>{track.singer || '未知歌手'}</small></span></div></td>
             <td className="album-cell">{track.albumName || '—'}</td><td className="duration-cell">{track.interval}</td><td><span className="provider-mark">{providerName(track.source)}</span></td>
@@ -309,12 +303,14 @@ function App() {
 
       {page === 'sources' && <section className="page-content">
         <div className="page-heading"><div><h1>音乐源</h1><p>本地管理洛雪音乐 JS 源文件</p></div><button className="button button-primary" onClick={() => importSource(false)}><Upload size={16} />导入 JS 音源</button></div>
-        <div className="source-safety"><ShieldAlert size={18} /><div><strong>导入不会运行音源代码</strong><span>目前仅将文件保存到本机，并读取文件头部的名称、版本、作者和说明。音源执行与在线探测尚未接入。</span></div></div>
+        <div className="source-safety"><ShieldAlert size={18} /><div><strong>导入不会运行音源代码</strong><span>导入后可选择音源；开始下载时才会运行所选脚本。</span></div></div>
         <section className="panel sources-panel"><div className="panel-heading"><div><h2>已导入音源</h2><p>{sources.length} 个文件保存在当前 Windows 用户目录</p></div><button className="button button-secondary" onClick={() => importSource(true)} disabled={!targetId}><RefreshCw size={15} />更新选中音源</button></div>
           {loading ? <div className="loading-line"><LoaderCircle size={15} />正在读取</div> : sources.length ? <div className="source-list">{sources.map((source) => <button key={source.id} className={`source-row ${targetId === source.id ? 'selected' : ''}`} onClick={() => setTargetId(source.id)}><span className="source-icon"><FileCode2 size={18} /></span><span className="source-details"><strong>{source.name}</strong><span>{source.description || '无说明'}</span><small>版本 {source.version}{source.author ? ` · 作者 ${source.author}` : ''} · {formatSize(source.size)} · 更新于 {formatDate(source.updatedAt)}</small></span><span className="source-row-end">{targetId === source.id && <Check size={16} />}<span>本地保存</span></span></button>)}</div> : <div className="empty-state source-empty"><div className="empty-mark"><Archive size={21} /></div><strong>尚未导入音源</strong><span>选择本机 `.js` 文件以添加音乐源。</span></div>}
         </section>
         <div className="source-footnote"><FileCode2 size={15} /><span>更新会保留旧版本备份；软件不会修改音源原文件。</span></div>
       </section>}
+
+      {page === 'about' && <About version={appVersion} />}
 
       {page === 'settings' && <section className="page-content settings-page">
         <div className="page-heading"><div><h1>连接设置</h1><p>配置 FNOS-API、NAS 目录和本机下载位置</p></div></div>
@@ -327,6 +323,12 @@ function App() {
           <div className="settings-actions"><button className="button button-secondary" disabled={settingsBusy || !settingsLoaded} onClick={saveNasSettings}><Check size={15} />保存设置</button><button className="button button-primary" disabled={settingsBusy || !settingsLoaded} onClick={testNasConnection}><CloudUpload size={15} />检查连接</button></div>
         </section></div>
         <div className="settings-section"><div className="settings-label"><h2>本机下载位置</h2><p>“仅下载”和 NAS 提交前的本地文件都会使用此目录。</p></div><section className="panel settings-panel"><div className="path-row"><FolderOpen size={17} /><div><strong title={downloadLocation}>{downloadLocation || '正在读取…'}</strong><span>本机下载文件夹</span></div><button className="button button-secondary" onClick={chooseDownloadLocation}><FolderOpen size={15} />选择目录</button></div></section></div>
+        <div className="settings-section"><div className="settings-label"><h2>外观</h2></div>
+          <div className="panel settings-panel"><div className="appearance" role="group" aria-label="界面主题">
+            <button className="button button-secondary" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}><Sun size={16} />浅色</button>
+            <button className="button button-secondary" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}><Moon size={16} />深色</button>
+          </div></div>
+        </div>
       </section>}
     </main>
 

@@ -6,11 +6,11 @@ const { parseHeader } = require('../electron/source-meta.cjs')
 const { createNeteaseSearchBody, formatDuration, parseKuwoResult, parseKugouResult, parseNeteaseResult, parseTencentResult, qqSign } = require('../electron/search-service.cjs')
 
 test('reads only the source header metadata', () => {
-  const source = fs.readFileSync(path.join(__dirname, '..', 'lx-music-source-v7.js'), 'utf8')
+  const source = fs.readFileSync(path.join(__dirname, '..', 'lx-music-source-v8.js'), 'utf8')
   assert.deepEqual(parseHeader(source), {
     name: '独家音源',
     description: '后续更新，请关注微信公众号: 洛雪科技',
-    version: '7',
+    version: '8',
     author: 'w'
   })
 })

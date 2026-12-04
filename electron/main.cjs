@@ -1,4 +1,5 @@
-const { app, BrowserWindow, dialog, ipcMain, safeStorage, shell } = require('electron')
+const { app, BrowserWindow, dialog, ipcMain, net, safeStorage, shell } = require('electron')
+const { projectUrl, checkLatestRelease } = require('./release-service.cjs')
 const crypto = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -14,8 +15,8 @@ const manifestPath = () => path.join(sourceDir(), 'sources.json')
 const defaultDownloadDir = () => path.join(app.getPath('downloads'), '洛雪音乐下载器')
 const downloadLocationPath = () => path.join(app.getPath('userData'), 'download-location.json')
 const seedPath = () => isDev
-  ? path.join(app.getAppPath(), 'lx-music-source-v7.js')
-  : path.join(process.resourcesPath, 'seed', 'lx-music-source-v7.js')
+  ? path.join(app.getAppPath(), 'lx-music-source-v8.js')
+  : path.join(process.resourcesPath, 'seed', 'lx-music-source-v8.js')
 const fallbackSourcesDir = () => isDev
   ? path.join(app.getAppPath(), 'fallback-sources')
   : path.join(process.resourcesPath, 'fallback-sources')
@@ -86,13 +87,14 @@ function saveJson(file, data) {
 function ensureSeedSource() {
   fs.mkdirSync(sourceDir(), { recursive: true })
   const manifest = readManifest()
-  if (manifest.length || !fs.existsSync(seedPath())) return
+  const id = 'bundled-lx-v8'
+  if (manifest.some((item) => item.id === id && fs.existsSync(path.join(sourceDir(), item.file)))) return
   const code = fs.readFileSync(seedPath(), 'utf8')
   const meta = parseHeader(code)
-  const id = crypto.createHash('sha256').update(meta.name).digest('hex').slice(0, 12)
   const file = `${id}.js`
   fs.writeFileSync(path.join(sourceDir(), file), code, 'utf8')
-  saveJson(manifestPath(), [{ id, file, ...meta, size: Buffer.byteLength(code), updatedAt: new Date().toISOString(), hash: crypto.createHash('sha256').update(code).digest('hex') }])
+  const seed = { id, file, ...meta, size: Buffer.byteLength(code), updatedAt: new Date().toISOString(), hash: crypto.createHash('sha256').update(code).digest('hex') }
+  saveJson(manifestPath(), [seed, ...manifest.filter((item) => item.id !== id)])
 }
 
 function listSources() {
@@ -235,10 +237,9 @@ function startDownloadJob(webContents, tracks, { uploadToNas = false } = {}) {
 
 function registerSourceHandlers() {
   ipcMain.handle('app:version', () => app.getVersion())
-  ipcMain.handle('app:open-github', async () => {
-    await shell.openExternal('https://github.com/4KAForever11/lxmusic-nas-downloader')
-    return true
-  })
+  ipcMain.handle('app:open-github', () => shell.openExternal(projectUrl))
+  ipcMain.handle('app:open-releases', () => shell.openExternal(projectUrl + '/releases/latest'))
+  ipcMain.handle('app:check-update', () => checkLatestRelease(app.getVersion(), net.fetch.bind(net)))
   ipcMain.handle('downloads:location-load', () => readDownloadDir())
   ipcMain.handle('downloads:location-choose', async () => {
     const result = await dialog.showOpenDialog({
