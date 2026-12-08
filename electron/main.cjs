@@ -337,6 +337,7 @@ function registerSourceHandlers() {
 
 function createWindow() {
   const window = new BrowserWindow({
+    icon: app.isPackaged ? path.join(process.resourcesPath, 'icon.ico') : path.join(app.getAppPath(), 'build', 'icon.ico'),
     width: 1240,
     height: 820,
     minWidth: 980,
