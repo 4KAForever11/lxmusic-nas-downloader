@@ -1,5 +1,28 @@
 const repository = '4KAForever11/lxmusic-nas-downloader'
 const projectUrl = 'https://github.com/' + repository
+const manifestUrl = projectUrl + '/releases/latest/download/update.json'
+
+async function readLatestRelease(request) {
+  // The public release attachment is served independently of the REST API quota.
+  try {
+    const manifest = await request(manifestUrl, { cache: 'no-store', signal: AbortSignal.timeout(10000) })
+    if (manifest.ok) {
+      const data = await manifest.json()
+      if (data?.schema === 1 && Array.isArray(data.assets)) return data
+    }
+  } catch {
+    // Older releases or restricted networks may only be reachable via the API.
+  }
+  const response = await request('https://api.github.com/repos/' + repository + '/releases/latest', {
+    headers: { Accept: 'application/vnd.github+json' },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(12000)
+  })
+  if (response.status === 404) throw new Error('仓库暂无公开发行版。')
+  if ([403, 429].includes(response.status)) throw new Error('更新清单暂不可用，GitHub API 也拒绝了请求。可点击「打开发行版」查看更新。')
+  if (!response.ok) throw new Error('GitHub 返回 HTTP ' + response.status)
+  return response.json()
+}
 
 function versionParts(tag) {
   if (typeof tag !== 'string' || !/^v?\d+\.\d+\.\d+$/.test(tag)) throw new Error('版本标签格式无法识别。')
@@ -8,17 +31,7 @@ function versionParts(tag) {
 
 async function checkLatestRelease(currentVersion, request, packageType) {
   try {
-    const response = await request('https://api.github.com/repos/' + repository + '/releases/latest', {
-      headers: { Accept: 'application/vnd.github+json' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(12000)
-    })
-    if (!response.ok) {
-      if (response.status === 404) throw new Error('仓库暂无公开发行版。')
-      if ([403, 429].includes(response.status)) throw new Error('GitHub 限制了本次请求，请稍后再试。')
-      throw new Error('GitHub 返回 HTTP ' + response.status)
-    }
-    const { tag_name: tag, assets } = await response.json()
+    const { tag_name: tag, assets } = await readLatestRelease(request)
     const current = versionParts(currentVersion)
     const latest = versionParts(tag)
     const difference = latest.map((part, i) => part - current[i]).find(value => value !== 0)

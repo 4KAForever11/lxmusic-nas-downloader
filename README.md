@@ -78,7 +78,9 @@ npm run dist
 
 **从 v0.7.1 或更早版本升级**时，先到[发行页](https://github.com/4KAForever11/lxmusic-nas-downloader/releases/latest)下载一次对应的安装版或便携版。后续有新版本时即可使用软件内更新。下载或校验失败时可以重新检查、下载。
 
-发布新版时，请使用 `v主版本.次版本.修订号` 标签，把打包生成的 `Luoxue-Music-版本-Setup.exe` 和 `Luoxue-Music-版本-Portable.exe` 原名上传到同一个 GitHub 正式发行版，供客户端匹配。
+从 v0.7.4 起，客户端优先读取正式发行版附带的 `update.json`，检查更新无需个人 Token。清单不可用时会尝试 GitHub API。如果旧版已经提示请求受限，可从[发行页](https://github.com/4KAForever11/lxmusic-nas-downloader/releases/latest)手动升级一次。
+
+发布新版时，打包后运行 `node scripts/release-manifest.cjs release`（最后一个参数是实际产物目录）。使用 `v主版本.次版本.修订号` 标签，将生成的 `update.json`、`Luoxue-Music-版本-Setup.exe` 和 `Luoxue-Music-版本-Portable.exe` 原名上传到同一发行草稿，核对后再正式发布。
 
 ## 音乐源说明
 

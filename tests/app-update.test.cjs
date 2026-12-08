@@ -22,6 +22,7 @@ for (const mode of ['Setup', 'Portable']) {
     const updater = createUpdater({ version: '0.7.2', mode, cache, busy: () => true,
       changed: () => {}, quit: () => assert.fail('should not exit'),
       request: async url => {
+        if (url.endsWith('/update.json')) return new Response(null, { status: 404 })
         if (url.endsWith('/latest')) return Response.json({ tag_name: 'v0.8.0', assets })
         assert.ok(url.endsWith('-' + mode + '.exe'))
         downloads++
