@@ -1,6 +1,7 @@
 const { app, BrowserWindow, dialog, ipcMain, net, safeStorage, shell } = require('electron')
 const { projectUrl } = require('./release-service.cjs')
 const { createUpdater } = require('./app-update.cjs')
+const { createSourceUpdater } = require('./source-update.cjs')
 const crypto = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -20,8 +21,8 @@ const manifestPath = () => path.join(sourceDir(), 'sources.json')
 const defaultDownloadDir = () => path.join(app.getPath('downloads'), '洛雪音乐下载器')
 const downloadLocationPath = () => path.join(app.getPath('userData'), 'download-location.json')
 const seedPath = () => isDev
-  ? path.join(app.getAppPath(), 'lx-music-source-v8.js')
-  : path.join(process.resourcesPath, 'seed', 'lx-music-source-v8.js')
+  ? path.join(app.getAppPath(), 'lx-music-source-v9.js')
+  : path.join(process.resourcesPath, 'seed', 'lx-music-source-v9.js')
 const fallbackSourcesDir = () => isDev
   ? path.join(app.getAppPath(), 'fallback-sources')
   : path.join(process.resourcesPath, 'fallback-sources')
@@ -92,8 +93,8 @@ function saveJson(file, data) {
 function ensureSeedSource() {
   fs.mkdirSync(sourceDir(), { recursive: true })
   const manifest = readManifest()
-  const id = 'bundled-lx-v8'
-  if (manifest.some((item) => item.id === id && fs.existsSync(path.join(sourceDir(), item.file)))) return
+  const id = 'bundled-lx-v9'
+  if (manifest.some((item) => /^bundled-lx-v\d+$/.test(item.id) && Number(item.id.slice(12)) >= 9 && fs.existsSync(path.join(sourceDir(), item.file)))) return
   const code = fs.readFileSync(seedPath(), 'utf8')
   const meta = parseHeader(code)
   const file = `${id}.js`
@@ -241,6 +242,29 @@ function startDownloadJob(webContents, tracks, { uploadToNas = false } = {}) {
 }
 
 function registerSourceHandlers() {
+  const sourceUpdater = createSourceUpdater({
+    request: net.fetch.bind(net),
+    currentVersion: () => {
+      ensureSeedSource()
+      return Math.max(...readManifest().map(item => /^bundled-lx-v\d+$/.test(item.id) ? Number(item.id.slice(12)) : 0))
+    },
+    save: (code, version) => {
+      const manifest = readManifest()
+      const newer = manifest.find(item => /^bundled-lx-v\d+$/.test(item.id) && Number(item.id.slice(12)) >= version && fs.existsSync(path.join(sourceDir(), item.file)))
+      if (newer) return newer
+      const id = 'bundled-lx-v' + version
+      const file = id + '.js'
+      const destination = path.join(sourceDir(), file)
+      const temp = destination + '.' + process.pid + '.tmp'
+      fs.writeFileSync(temp, code, 'utf8')
+      fs.renameSync(temp, destination)
+      const entry = { id, file, ...parseHeader(code), size: Buffer.byteLength(code), updatedAt: new Date().toISOString(), hash: crypto.createHash('sha256').update(code).digest('hex') }
+      saveJson(manifestPath(), [entry, ...manifest.filter(item => item.id !== id)])
+      return entry
+    }
+  })
+  ipcMain.handle('sources:check-update', () => sourceUpdater.check())
+  ipcMain.handle('sources:download-update', () => sourceUpdater.update())
   const portable = process.env.PORTABLE_EXECUTABLE_FILE
   const installed = fs.existsSync(path.join(path.dirname(process.execPath), 'Uninstall 洛雪音乐下载器.exe'))
   const mode = app.isPackaged && process.platform === 'win32' ? (portable ? 'Portable' : installed ? 'Setup' : null) : null

@@ -219,6 +219,10 @@ tr:hover .row-delete, .row-delete:focus-visible { visibility: visible; }
 .source-row-end svg { color: var(--accent); }
 .source-empty { min-height: 210px; border-top: 1px solid var(--line); }
 .source-footnote { margin-top: 12px; }
+.source-online-update { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 18px; margin-bottom: 16px; }
+.source-online-update h2 { font-size: 14px; margin: 0; }
+.source-online-update p { font-size: 12px; color: var(--muted); margin: 6px 0; }
+.source-online-update [role="status"] { font-size: 12px; overflow-wrap: anywhere; }
 .loading-line { display: flex; align-items: center; gap: 8px; padding: 14px 17px 18px; color: var(--muted); font-size: 12px; }
 .loading-line svg { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

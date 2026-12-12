@@ -9,6 +9,8 @@ function App() {
   const [sources, setSources] = useState([])
   const [targetId, setTargetId] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [sourceUpdate, setSourceUpdate] = useState({ status: 'idle' })
+  const [sourceBusy, setSourceBusy] = useState(false)
   const [appVersion, setAppVersion] = useState('')
   const [notice, setNotice] = useState('')
   const [tracks, setTracks] = useState([])
@@ -101,6 +103,29 @@ function App() {
     } catch (error) {
       setNotice(error.message || '导入失败')
     }
+  }
+
+  async function checkSourceUpdate() {
+    setSourceBusy(true)
+    setSourceUpdate({ status: 'checking' })
+    try {
+      setSourceUpdate(await window.desktop.checkSourceUpdate())
+    } catch (error) {
+      setSourceUpdate({ status: 'error', message: error.message || '检查音源更新失败' })
+    } finally { setSourceBusy(false) }
+  }
+
+  async function updateSource() {
+    setSourceBusy(true)
+    try {
+      const source = await window.desktop.downloadSourceUpdate()
+      await refreshSources()
+      setTargetId(source.id)
+      setSourceUpdate({ status: 'updated', version: source.version })
+      setNotice('已切换到音源 v' + source.version + '，已在队列中的曲目可重新加入以使用新源。')
+    } catch (error) {
+      setSourceUpdate({ status: 'error', message: error.message || '更新音源失败' })
+    } finally { setSourceBusy(false) }
   }
 
   async function runSearch(term = query, source = provider, pageNumber = 1) {
@@ -311,6 +336,20 @@ function App() {
       {page === 'sources' && <section className="page-content">
         <div className="page-heading"><div><h1>音乐源</h1><p>本地管理洛雪音乐 JS 源文件</p></div><button className="button button-primary" onClick={() => importSource(false)}><Upload size={16} />导入 JS 音源</button></div>
         <div className="source-safety"><ShieldAlert size={18} /><div><strong>导入不会运行音源代码</strong><span>导入后可选择音源；开始下载时才会运行所选脚本。</span></div></div>
+        <section className="panel source-online-update">
+          <div><h2>默认音源更新</h2><p>检查本项目 GitHub 仓库的 lx-music-source-vX.js 文件。</p>
+            <div role="status">
+              {sourceUpdate.status === 'checking' && '正在读取仓库目录…'}
+              {sourceUpdate.status === 'available' && '发现新版 v' + sourceUpdate.version}
+              {sourceUpdate.status === 'current' && '默认音源已是最新（仓库版本 v' + sourceUpdate.version + '）'}
+              {sourceUpdate.status === 'updated' && '已更新并选用 v' + sourceUpdate.version + '，旧版本已保留。'}
+              {sourceUpdate.status === 'error' && sourceUpdate.message}
+            </div>
+          </div>
+          {sourceUpdate.status === 'available'
+            ? <button className="button button-primary" disabled={sourceBusy} onClick={updateSource}>{sourceBusy ? '正在更新…' : '更新到 v' + sourceUpdate.version}</button>
+            : <button className="button button-secondary" disabled={sourceBusy} onClick={checkSourceUpdate}><RefreshCw size={15} />检查音源更新</button>}
+        </section>
         <section className="panel sources-panel"><div className="panel-heading"><div><h2>已导入音源</h2><p>{sources.length} 个文件保存在当前 Windows 用户目录</p></div><button className="button button-secondary" onClick={() => importSource(true)} disabled={!targetId}><RefreshCw size={15} />更新选中音源</button></div>
           {loading ? <div className="loading-line"><LoaderCircle size={15} />正在读取</div> : sources.length ? <div className="source-list">{sources.map((source) => <button key={source.id} className={`source-row ${targetId === source.id ? 'selected' : ''}`} onClick={() => setTargetId(source.id)}><span className="source-icon"><FileCode2 size={18} /></span><span className="source-details"><strong>{source.name}</strong><span>{source.description || '无说明'}</span><small>版本 {source.version}{source.author ? ` · 作者 ${source.author}` : ''} · {formatSize(source.size)} · 更新于 {formatDate(source.updatedAt)}</small></span><span className="source-row-end">{targetId === source.id && <Check size={16} />}<span>本地保存</span></span></button>)}</div> : <div className="empty-state source-empty"><div className="empty-mark"><Archive size={21} /></div><strong>尚未导入音源</strong><span>选择本机 `.js` 文件以添加音乐源。</span></div>}
         </section>

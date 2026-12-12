@@ -28,5 +28,7 @@ contextBridge.exposeInMainWorld('desktop', {
   saveFnosSettings: (settings) => ipcRenderer.invoke('fnos:settings-save', settings),
   testFnosConnection: (settings) => ipcRenderer.invoke('fnos:connection-test', settings),
   listSources: () => ipcRenderer.invoke('sources:list'),
+  checkSourceUpdate: () => ipcRenderer.invoke('sources:check-update'),
+  downloadSourceUpdate: () => ipcRenderer.invoke('sources:download-update'),
   importSource: (targetId) => ipcRenderer.invoke('sources:import', targetId)
 })

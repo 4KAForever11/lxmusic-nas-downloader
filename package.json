@@ -1,6 +1,6 @@
 {
   "name": "lxmusic-nas-downloader",
-  "version": "0.7.4",
+  "version": "0.8.0",
   "private": true,
   "description": "Local-first music source and FNOS upload desktop utility",
   "author": "LX Music NAS Downloader",
@@ -50,8 +50,8 @@
         "to": "updater/apply.exe"
       },
       {
-        "from": "lx-music-source-v8.js",
-        "to": "seed/lx-music-source-v8.js"
+        "from": "lx-music-source-v9.js",
+        "to": "seed/lx-music-source-v9.js"
       },
       {
         "from": "fallback-sources",
