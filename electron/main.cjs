@@ -8,6 +8,7 @@ const path = require('node:path')
 const { parseHeader } = require('./source-meta.cjs')
 const { searchTracks } = require('./search-service.cjs')
 const { downloadTrack } = require('./download-service.cjs')
+const { createPlaybackResolver } = require('./playback-service.cjs')
 const { normalizeFnosSettings, queueUriToFnos, testFnosConnection } = require('./fnos-service.cjs')
 const { createLanFileRelay } = require('./lan-relay.cjs')
 
@@ -114,8 +115,20 @@ async function getSourceApi(sourceId) {
   const source = manifest.find((item) => item.id === sourceId)
   if (!source) throw new Error('选中的本地音乐源不存在，请重新选择。')
   const cached = sourceApis.get(source.id)
-  if (cached?.hash === source.hash) return cached.api
-  if (cached?.api) cached.api.destroy()
+  if (cached?.hash === source.hash) return cached.ready
+  cached?.ready.then(api => api.destroy()).catch(() => {})
+  // A download and a preview can request the same script before its worker is ready.
+  const ready = loadSourceApi(source)
+  sourceApis.set(source.id, { hash: source.hash, ready })
+  try {
+    return await ready
+  } catch (error) {
+    if (sourceApis.get(source.id)?.ready === ready) sourceApis.delete(source.id)
+    throw error
+  }
+}
+
+async function loadSourceApi(source) {
   if (!sourceManagerPromise) sourceManagerPromise = import('lx-user-api-env').then(({ WorkerUserApiManager }) => new WorkerUserApiManager('dedicated'))
   const manager = await sourceManagerPromise
   const script = fs.readFileSync(path.join(sourceDir(), source.file), 'utf8')
@@ -129,7 +142,6 @@ async function getSourceApi(sourceId) {
     api.destroy()
     throw new Error(`音乐源初始化失败：${initError?.message || api.initError?.message || '源未完成初始化'}`)
   }
-  sourceApis.set(source.id, { hash: source.hash, api })
   return api
 }
 
@@ -314,6 +326,10 @@ function registerSourceHandlers() {
     return testFnosConnection(config)
   })
   ipcMain.handle('search:tracks', (_event, params) => searchTracks(params || {}))
+  const playback = createPlaybackResolver(getSourceApi, getFallbackSourceApis)
+  ipcMain.handle('playback:resolve', (_event, track, start) => playback.resolve(track, start))
+  ipcMain.on('playback:stop', playback.stop)
+  app.on('window-all-closed', playback.stop)
   ipcMain.handle('downloads:start', (event, { tracks, uploadToNas = false } = {}) => {
     if (updater.snapshot().status === 'installing') throw new Error('正在重启更新。')
     if (!Array.isArray(tracks) || tracks.length === 0) throw new Error('下载队列为空。')
@@ -395,6 +411,5 @@ app.on('before-quit', () => {
   for (const controller of downloadJobs.values()) controller.abort()
   for (const relay of activeRelays) relay.close()
   activeRelays.clear()
-  for (const { api } of sourceApis.values()) api.destroy()
   sourceManagerPromise?.then((manager) => manager.destroyAll()).catch(() => {})
 })

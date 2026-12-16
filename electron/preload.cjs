@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('desktop', {
     return () => ipcRenderer.removeListener('app:update-state', handler)
   },
   searchTracks: (params) => ipcRenderer.invoke('search:tracks', params),
+  resolvePlayback: (track, start) => ipcRenderer.invoke('playback:resolve', track, start),
+  stopPlayback: () => ipcRenderer.send('playback:stop'),
   loadDownloadLocation: () => ipcRenderer.invoke('downloads:location-load'),
   chooseDownloadLocation: () => ipcRenderer.invoke('downloads:location-choose'),
   startDownloads: (tracks, uploadToNas = false) => ipcRenderer.invoke('downloads:start', { tracks, uploadToNas }),

@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Archive, ArrowDownToLine, Check, ChevronDown, CircleHelp, CloudUpload, FileAudio2, FileCode2, FolderOpen, Info, HardDrive, ListMusic, LoaderCircle, Moon, Music2, Plus, RefreshCw, Search, Settings2, ShieldAlert, Sun, Trash2, Upload, X } from 'lucide-react'
+import { Archive, ArrowDownToLine, Check, ChevronDown, CircleHelp, CloudUpload, FileCode2, FolderOpen, Info, HardDrive, ListMusic, LoaderCircle, Moon, Music2, Plus, RefreshCw, Search, Settings2, ShieldAlert, Sun, Trash2, Upload, X } from 'lucide-react'
 import About from './About.jsx'
+import { PlayerBar, usePlayer } from './Player.jsx'
 import './style.css'
 
 function App() {
@@ -14,6 +15,7 @@ function App() {
   const [appVersion, setAppVersion] = useState('')
   const [notice, setNotice] = useState('')
   const [tracks, setTracks] = useState([])
+  const player = usePlayer(tracks, targetId, sources)
   const [query, setQuery] = useState('')
   const [provider, setProvider] = useState('all')
   const [results, setResults] = useState([])
@@ -253,7 +255,7 @@ function App() {
     { id: 'about', label: '关于', Icon: Info }
   ]
 
-  return <div className="app-shell">
+  return <div className={`app-shell${player.selection ? ' has-player' : ''}`}>
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark"><Music2 size={19} /></span><span>洛雪音乐下载器</span></div>
 
@@ -296,14 +298,14 @@ function App() {
           {!searching && searchError && <div className="search-state search-error">{searchError}<button className="text-button" onClick={() => runSearch()}>重试</button></div>}
           {!searching && !searchError && !results.length && <div className="search-empty"><div className="record-art" aria-hidden="true" /><strong>寻找一首歌</strong><span>搜索到的曲目会显示在这里</span></div>}
           {results.length > 0 && <div className="table-wrap search-table-wrap"><table className="search-table"><thead><tr><th>歌曲</th><th>专辑</th><th>时长</th><th>平台</th><th>音质</th><th aria-label="加入队列"></th></tr></thead><tbody>{results.map((track) => <tr key={track.id}>
-            <td><div className="search-track"><span className="track-art"><FileAudio2 size={16} /></span><span><strong>{track.name}</strong><small>{track.singer || '未知歌手'}</small></span></div></td>
+            <td><div className="search-track">{player.button(track, results)}<span><strong title={track.name}>{track.name}</strong><small>{track.singer || '未知歌手'}</small></span></div></td>
             <td className="album-cell">{track.albumName || '—'}</td><td className="duration-cell">{track.interval}</td><td><span className="provider-mark">{providerName(track.source)}</span></td>
             <td><select className="quality-select" aria-label={`${track.name} 音质`} value={qualityChoices[track.id] || preferredQuality(track.types)} onChange={(event) => setQualityChoices((values) => ({ ...values, [track.id]: event.target.value }))}>{(track.types?.length ? track.types.map((item) => item.type) : ['320k', '128k', 'flac']).map((quality) => <option key={quality} value={quality}>{quality}</option>)}</select></td>
             <td><button className="button button-add-result" onClick={() => addTrack(track)}><Plus size={14} />加入队列</button></td>
           </tr>)}</tbody></table></div>}
           {results.length > 0 && searchTotal > searchPageSize && <div className="pagination"><span>第 {searchPage} 页</span><div><button className="button button-secondary" disabled={searching || searchPage <= 1} onClick={() => runSearch(query, provider, searchPage - 1)}>上一页</button><button className="button button-secondary" disabled={searching || searchPage * searchPageSize >= searchTotal} onClick={() => runSearch(query, provider, searchPage + 1)}>下一页</button></div></div>}
         </div>
-        <div className="search-disclosure"><ShieldAlert size={14} /><span>搜索词会发送给所选音乐平台；音源脚本仅用于后续解析直链，目前未执行。</span></div>
+        <div className="search-disclosure"><ShieldAlert size={14} /><span>搜索词会发送给所选平台，试听或下载时会运行音乐源脚本。</span></div>
       </section>}
 
       {page === 'queue' && <section className="page-content">
@@ -313,7 +315,7 @@ function App() {
           <section className="panel track-panel">
             <div className="panel-heading"><div><h2>待下载曲目</h2><p>搜索结果会自动填入平台所需的曲目 ID</p></div><button className="icon-button" title="清空队列" aria-label="清空队列" onClick={() => { setTracks([]); setNotice('队列已清空') }} disabled={!tracks.length}><Trash2 size={16} /></button></div>
             <div className="table-wrap"><table><thead><tr><th>歌曲</th><th>专辑</th><th>音质</th><th>平台</th><th>状态</th><th aria-label="操作"></th></tr></thead><tbody>
-              {tracks.map((track) => <tr key={track.id}><td><div className="track-title"><FileAudio2 size={17} /><span><strong>{track.name}</strong><small>{track.singer || '未知歌手'}</small></span></div></td><td className="album-cell">{track.albumName || '—'}</td><td>{track.quality}</td><td>{providerName(track.source)}</td><td><span className={`status status-${statusTone(track.status)}`} title={track.error || track.filePath || ''}>{track.status}</span>{track.progress > 0 && track.progress < 100 && <div className="mini-progress"><span style={{ width: `${track.progress}%` }} /></div>}{track.nasStatus && <small className={`nas-substatus ${track.nasStatus === 'NAS 提交失败' ? 'error' : ''}`} title={track.nasError || ''}>{track.nasStatus}{track.nasTaskId ? ` · ${track.nasTaskId}` : ''}</small>}</td><td><button className="icon-button row-delete" aria-label={`移除${track.name}`} title="移除曲目" onClick={() => setTracks((items) => items.filter((item) => item.id !== track.id))} disabled={downloadJobId && track.status !== '失败' && track.nasStatus !== 'NAS 提交失败' && track.status !== '已完成'}><X size={15} /></button></td></tr>)}
+              {tracks.map((track) => <tr key={track.id}><td><div className="track-title">{player.button(track, tracks, true)}<span><strong title={track.name}>{track.name}</strong><small>{track.singer || '未知歌手'}</small></span></div></td><td className="album-cell">{track.albumName || '—'}</td><td>{track.quality}</td><td>{providerName(track.source)}</td><td><span className={`status status-${statusTone(track.status)}`} title={track.error || track.filePath || ''}>{track.status}</span>{track.progress > 0 && track.progress < 100 && <div className="mini-progress"><span style={{ width: `${track.progress}%` }} /></div>}{track.nasStatus && <small className={`nas-substatus ${track.nasStatus === 'NAS 提交失败' ? 'error' : ''}`} title={track.nasError || ''}>{track.nasStatus}{track.nasTaskId ? ` · ${track.nasTaskId}` : ''}</small>}</td><td><button className="icon-button row-delete" aria-label={`移除${track.name}`} title="移除曲目" onClick={() => setTracks((items) => items.filter((item) => item.id !== track.id))} disabled={downloadJobId && track.status !== '失败' && track.nasStatus !== 'NAS 提交失败' && track.status !== '已完成'}><X size={15} /></button></td></tr>)}
               {!tracks.length && <tr><td colSpan="6"><div className="empty-state"><div className="empty-mark"><ListMusic size={21} /></div><strong>队列为空</strong><span>搜索歌曲并加入队列，无需手动输入曲目 ID。</span></div></td></tr>}
             </tbody></table></div>
             <div className="queue-footer"><span>{tracks.length ? `${tracks.length} 首曲目 · 本机：${downloadLocation || '读取中'}` : '等待添加曲目'}</span><div className="queue-actions">
@@ -325,7 +327,7 @@ function App() {
           <aside className="side-stack">
             <section className="panel source-summary"><div className="panel-heading"><div><h2>音源状态</h2><p>本地保存的 JS 音源</p></div><button className="text-button" onClick={() => setPage('sources')}>管理音源 <ChevronDown size={14} /></button></div>
               {loading ? <div className="loading-line"><LoaderCircle size={15} />正在读取</div> : selectedSource ? <div className="source-current"><div className="source-icon"><FileCode2 size={18} /></div><div className="source-name"><strong>{selectedSource.name}</strong><span>版本 {selectedSource.version} · {formatSize(selectedSource.size)}</span></div><span className="dot-status" title="已保存到本地"></span></div> : <div className="inline-empty">尚未导入音源</div>}
-              <div className="not-run-note"><ShieldAlert size={15} /><span>点击开始下载后，音源会在隔离 worker 中执行并解析临时直链。</span></div>
+              <div className="not-run-note"><ShieldAlert size={15} /><span>试听或下载时，音乐源会在隔离环境中解析音频地址。</span></div>
             </section>
             <section className="panel destination-summary"><div className="panel-heading"><div><h2>NAS 保存位置</h2><p>提交已下载歌曲时使用</p></div><button className="icon-button" title="连接设置" aria-label="连接设置" onClick={() => setPage('settings')}><Settings2 size={16} /></button></div><div className="destination-path"><FolderOpen size={17} /><span>{settings.remoteDir}</span></div><div className="connection-line"><span className="connection-dot" />{connectionState.kind === 'ok' ? '已连接' : '待验证'} <button onClick={() => setPage('settings')}>连接设置</button></div></section>
             <div className="info-line"><CircleHelp size={15} /><span>下载和 NAS 提交分开执行；提交时电脑需保持在线供 NAS 拉取文件</span></div>
@@ -335,7 +337,7 @@ function App() {
 
       {page === 'sources' && <section className="page-content">
         <div className="page-heading"><div><h1>音乐源</h1><p>本地管理洛雪音乐 JS 源文件</p></div><button className="button button-primary" onClick={() => importSource(false)}><Upload size={16} />导入 JS 音源</button></div>
-        <div className="source-safety"><ShieldAlert size={18} /><div><strong>导入不会运行音源代码</strong><span>导入后可选择音源；开始下载时才会运行所选脚本。</span></div></div>
+        <div className="source-safety"><ShieldAlert size={18} /><div><strong>导入不会运行音源代码</strong><span>开始试听或下载时会运行所选脚本。</span></div></div>
         <section className="panel source-online-update">
           <div><h2>默认音源更新</h2><p>检查本项目 GitHub 仓库的 lx-music-source-vX.js 文件。</p>
             <div role="status">
@@ -370,6 +372,7 @@ function App() {
         </section></div>
         <div className="settings-section"><div className="settings-label"><h2>本机下载位置</h2><p>“仅下载”和 NAS 提交前的本地文件都会使用此目录。</p></div><section className="panel settings-panel"><div className="path-row"><FolderOpen size={17} /><div><strong title={downloadLocation}>{downloadLocation || '正在读取…'}</strong><span>本机下载文件夹</span></div><button className="button button-secondary" onClick={chooseDownloadLocation}><FolderOpen size={15} />选择目录</button></div></section></div>
       </section>}
+      {player.selection && <PlayerBar player={player} />}
     </main>
 
     {notice && <div className="toast" role="status"><Check size={16} />{notice}<button aria-label="关闭提示" onClick={() => setNotice('')}><X size={14} /></button></div>}

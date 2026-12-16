@@ -38,7 +38,7 @@ export default function About({ version }) {
     <article className="panel about-card">
       <header className="about-identity">
         <span className="about-symbol"><Disc3 size={42} /></span>
-        <div><h2>洛雪音乐下载器</h2><p>搜索歌曲，将音乐收藏到电脑或飞牛 NAS。</p></div>
+        <div><h2>洛雪音乐下载器</h2><p>搜索和在线试听歌曲，将音乐收藏到电脑或飞牛 NAS。</p></div>
       </header>
       <div className="about-row">
         <div><h3>当前版本</h3><p>{version ? 'v' + version : '正在读取…'} · Windows</p></div>
