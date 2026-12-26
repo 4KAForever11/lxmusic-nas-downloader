@@ -1,12 +1,17 @@
 # 洛雪音乐下载器
 
-一个面向 Windows 的 Electron 桌面音乐工具。可以搜索、在线试听歌曲，选择音质下载到电脑，再通过 FNOS-API 提交给飞牛 NAS。支持本地导入和在线更新洛雪音乐 JS 音源。
+适用于 Windows x64 的音乐搜索、试听与下载工具。**v1.0.0 使用 Rust 和 egui 重写桌面客户端**，支持深浅色主题和高 DPI 显示。可以只下载到电脑，也可以将已下载的文件提交给飞牛 NAS。
 
+[下载最新版](https://github.com/4KAForever11/lxmusic-nas-downloader/releases/latest) · [音源使用说明](./音源接口/README.md) · [从源码构建](./rust-app/README.md)
 
+| 文件 | 用途 |
+| --- | --- |
+| `Luoxue-Music-Rust-版本号-Setup.exe` | 安装到当前 Windows 用户目录，创建桌面和开始菜单快捷方式 |
+| `Luoxue-Music-Rust-版本号-Portable.exe` | 直接运行，建议放在可写目录，方便原地更新 |
 
-做这个功能的初衷是想让下载好的音乐文件进入NAS指定位置，通过[music tag web](https://github.com/xhongc/music-tag-web)项目自动刮削之后，直接在飞牛音乐里面可以听新下载的歌曲，当然也可以接入其他的手机的音乐软件，方便下载无损音乐和在手机上听歌，也欢迎大佬们帮写一下看下怎么样把飞牛的skill改成能上传到自己本地飞牛NAS上面指定文件夹的功能，当然当前通过网络位置的这个方法也能实现这个功能就是了
+从 **v0.9.0 或更早的 Electron 版** 升级，请先从发行页手动下载一次 Rust 版。新旧版可并存。首次启动会尝试导入原有的飞牛配置、下载目录和本地音源。Rust 安装版和便携版共用 `%APPDATA%\Luoxue-Rust` 中的配置。
 
-
+这个项目最初是为了把音乐送到 NAS 指定目录，再用 [Music Tag Web](https://github.com/xhongc/music-tag-web) 自动整理标签，方便飞牛音乐和手机播放器管理曲库。
 
 ## 功能
 
@@ -15,7 +20,7 @@
 - 搜索结果自动带入平台曲目 ID、歌手、专辑、时长和可用音质。
 - 支持导入 `.js` 音乐源；更新已有音乐源时会保留旧版本备份。
 - 内置多个备用音乐源；当当前音源的直链服务异常时，会自动轮换备用解析源。
-- 音乐源在隔离 worker 中执行，下载前会提示确认。
+- 音乐源由内置 QuickJS 在后台执行，下载前会提示确认。
 - 下载队列支持“仅下载”和“提交已下载到 NAS”两个独立操作。
 - 本机下载目录可以在“连接设置”中选择，默认是 Windows“下载/洛雪音乐下载器”。
 - 通过 FNOS-API `9932` 端口提交 NAS 下载任务，提交前调用文件预检接口，避免覆盖已有文件。
@@ -43,59 +48,26 @@ NAS 提交时，桌面端会在电脑上创建带一次性令牌的局域网文�
 
 在“连接设置”中填写：
 
-- **API 地址**：例如 `http://ip:9932`
+- **API 地址**：例如 `http://<NAS-IP>:9932`
 - **API Token**：FNOS-API 安装配置中生成的自定义 Token
 - **目标目录**：例如 `/vol1/music/下载`
 - **本机下载位置**：选择电脑上的音乐保存目录
 
 FNOS-API 服务的 REST 端口是 `9932`。FNOS-API 安装配置中的 NAS 地址和 WebSocket 端口属于服务内部连接设置，WebSocket 默认端口通常是 `5666`。修改 FNOS-API 配置后需要重启服务。
 
-## 安装和使用
+## 软件更新
 
-### 使用便携版
+1. 打开「关于」，点击「检查更新」。客户端优先读取 GitHub 正式版的 `update.json`，清单不可用时尝试 GitHub Releases API。
+2. 默认使用 **GitHub 直连**。下载慢时可在「更新下载线路」中选择 [加速站 gh-proxy.gdpicp.top](https://gh-proxy.gdpicp.top/)，再点击「下载更新」。选择会保存在本机，失败时可切换线路重试。
+3. 客户端按 GitHub 提供的文件大小和 SHA-256 校验下载内容。完成下载和 NAS 传输后，点击「重启并更新」。当前软件会被原地替换，重启时临时队列将清空。
 
-从 [GitHub Releases](https://github.com/4KAForever11/lxmusic-nas-downloader/releases/latest) 下载文件名以 `-Portable.exe` 结尾的便携版，双击即可运行。需要安装到 Windows 的用户请选择 `-Setup.exe`。发行包当前未配置代码签名。
-
-### 从源码运行
-
-需要 Node.js 18 或更高版本：
-
-```powershell
-npm install
-npm run dev
-```
-
-### 打包 Windows 便携版
-
-```powershell
-npm run pack
-```
-
-Windows 打包会先调用系统的 .NET Framework 4.x C# 编译器生成更新助手。产物输出到 `release/`。生成安装包和便携版可以使用：
-
-```powershell
-npm run dist
-```
-
-## 关于与版本更新
-
-从 **v0.7.2** 开始，Windows 安装版和便携版都可以在软件内更新。
-
-1. 打开 **关于 → 检查更新**。发现新的 GitHub 正式发行版后，点击 **下载更新**。
-2. 下载完成后，软件会核对文件大小和 SHA-256。校验通过后会显示 **重启并更新**。请先完成队列中的任务，重启会清空本次队列。
-3. 点击 **重启并更新**。安装版更新到原安装目录，便携版替换原位置的 EXE（保留文件名）。软件随后重新打开，可在「关于」中核对版本号。便携版所在目录需要可写。
-
-**从 v0.7.1 或更早版本升级**时，先到[发行页](https://github.com/4KAForever11/lxmusic-nas-downloader/releases/latest)下载一次对应的安装版或便携版。后续有新版本时即可使用软件内更新。下载或校验失败时可以重新检查、下载。
-
-从 v0.7.4 起，客户端优先读取正式发行版附带的 `update.json`，检查更新无需个人 Token。清单不可用时会尝试 GitHub API。如果旧版已经提示请求受限，可从[发行页](https://github.com/4KAForever11/lxmusic-nas-downloader/releases/latest)手动升级一次。
-
-发布新版时，打包后运行 `node scripts/release-manifest.cjs release`（最后一个参数是实际产物目录）。使用 `v主版本.次版本.修订号` 标签，将生成的 `update.json`、`Luoxue-Music-版本-Setup.exe` 和 `Luoxue-Music-版本-Portable.exe` 原名上传到同一发行草稿，核对后再正式发布。
+加速站仅接收公开的软件包下载地址。版本信息、校验值和音乐源仍从 GitHub 获取。安装版和便携版使用同一份 Rust 主程序更新。发行文件未做 Windows 代码签名。
 
 ## 音乐源在线更新
 
 在「音乐源」页点击「检查音源更新」，软件会检查本项目 GitHub 仓库根目录中名为 `lx-music-source-vX.js` 的文件，按数字版本号选择最新文件（例如 v10 高于 v9）。发现新版后点击「更新到 vX」，下载并检查脚本头部版本后，保存并选用新音源。旧版和手动导入的源会保留，检查与下载不会执行脚本。
 
-已加入队列的曲目仍绑定入队时的源。需要使用新源时，请移除旧条目并重新加入。仓库后续上传同格式的更高版本 JS 即可被客户端发现，无需重新打包软件。检查优先使用公开目录，在公开目录不可读取时尝试 GitHub 接口。
+已加入队列的曲目仍绑定入队时的源。需要使用新源时，请移除旧条目并重新加入。仓库后续上传同格式的更高版本 JS 即可被客户端发现，无需重新打包软件。优先读取 GitHub 公开目录，失败时使用 GitHub API。下载固定到检查时的提交，原始文件服务不可用时尝试 GitHub Contents API。
 
 ## 音乐源说明
 
@@ -111,16 +83,18 @@ npm run dist
 - 本地文件只会通过临时局域网地址提供给已配置的 NAS 下载任务。
 - 请不要把真实 Token、NAS 密码、个人配置文件或下载目录中的音乐文件提交到 Git。
 
-## 项目文件
+## 从源码运行
 
-```text
-electron/                 Electron 主进程、试听解析、下载、搜索、FNOS 服务
-src/                      React 界面和样式
-tests/                    Node.js 测试
-lx-music-source-v9.js     首次启动使用的示例音乐源
-开发文档.md               项目开发说明
-FNOS-API.md               FNOS-API 接口摘要
+在 Windows x64 上安装 Rust MSVC、Visual Studio C++ 生成工具和 Windows SDK。打包还需要 NSIS 3。
+
+```powershell
+cd rust-app
+cargo run --release --locked
+cargo test --release --locked
+pwsh -File ./package.ps1
 ```
+
+当前客户端代码和构建说明位于 [rust-app](./rust-app/README.md)。仓库根目录的 `electron/`、`src/` 和 `package.json` 保留旧版实现。构建 Rust 版无需 Node.js 或 Electron。
 
 ## 致谢
 
@@ -144,7 +118,7 @@ NAS 接入使用了 [FNOS-API](https://github.com/heijiangangqin/FNOS-API)，感
 
 1. 说明问题的复现步骤和运行环境。
 2. 不提交 Token、密码、Cookie、个人路径或音频文件。
-3. 运行 `npm test` 和 `npm run build`，并在 Pull Request 中说明结果。
+3. 在 `rust-app` 中运行 `cargo fmt --check` 和 `cargo test --release --locked`，并在 Pull Request 中说明结果。
 
 ## 安全问题
 
